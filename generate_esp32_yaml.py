@@ -12,6 +12,7 @@ TEMPLATE_DIR = 'build/templates'
 TEMPLATE_FILES = [
     'globals.j2',
     'sensors.j2',
+    'numbers.j2',
     'binary_sensors.j2',
     'outputs.j2',
     'lights.j2',

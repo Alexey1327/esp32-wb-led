@@ -22,6 +22,12 @@ esphome:
   friendly_name: ${friendly_name}
   min_version: 2024.11.0
   name_add_mac_suffix: false
+  on_boot:
+    priority: -100
+    then:
+      - component.update: wb1_fade_poll
+      - component.update: wb2_fade_poll
+      - component.update: wb3_fade_poll
 
 esp32:
   board: esp32dev
@@ -38,9 +44,177 @@ logger:
 
 api:
   id: api_id
+  actions:
+    - action: write_all_fade_registers
+      variables:
+        value_ms: int
+      then:
+        - lambda: |-
+            if (value_ms < 0 || value_ms > 30000) {
+              id(fade_register_result).publish_state("Invalid fade time");
+              return;
+            }
+            const uint16_t ms = static_cast<uint16_t>(value_ms);
+            const std::vector<uint16_t> values(4, ms);
+            id(fade_register_result).publish_state("Batch queued; checking registers");
+            id(fade_up_wb1_ch1).publish_state(NAN);
+            id(fade_down_wb1_ch1).publish_state(NAN);
+            id(fade_time_wb1_ch1).publish_state(NAN);
+            id(fade_up_wb1_ch2).publish_state(NAN);
+            id(fade_down_wb1_ch2).publish_state(NAN);
+            id(fade_time_wb1_ch2).publish_state(NAN);
+            id(fade_up_wb1_ch3).publish_state(NAN);
+            id(fade_down_wb1_ch3).publish_state(NAN);
+            id(fade_time_wb1_ch3).publish_state(NAN);
+            id(fade_up_wb1_ch4).publish_state(NAN);
+            id(fade_down_wb1_ch4).publish_state(NAN);
+            id(fade_time_wb1_ch4).publish_state(NAN);
+            id(fade_up_wb2_ch1).publish_state(NAN);
+            id(fade_down_wb2_ch1).publish_state(NAN);
+            id(fade_time_wb2_ch1).publish_state(NAN);
+            id(fade_up_wb2_ch2).publish_state(NAN);
+            id(fade_down_wb2_ch2).publish_state(NAN);
+            id(fade_time_wb2_ch2).publish_state(NAN);
+            id(fade_up_wb2_ch3).publish_state(NAN);
+            id(fade_down_wb2_ch3).publish_state(NAN);
+            id(fade_time_wb2_ch3).publish_state(NAN);
+            id(fade_up_wb2_ch4).publish_state(NAN);
+            id(fade_down_wb2_ch4).publish_state(NAN);
+            id(fade_time_wb2_ch4).publish_state(NAN);
+            id(fade_up_wb3_ch1).publish_state(NAN);
+            id(fade_down_wb3_ch1).publish_state(NAN);
+            id(fade_time_wb3_ch1).publish_state(NAN);
+            id(fade_up_wb3_ch2).publish_state(NAN);
+            id(fade_down_wb3_ch2).publish_state(NAN);
+            id(fade_time_wb3_ch2).publish_state(NAN);
+            id(fade_up_wb3_ch3).publish_state(NAN);
+            id(fade_down_wb3_ch3).publish_state(NAN);
+            id(fade_time_wb3_ch3).publish_state(NAN);
+            id(fade_up_wb3_ch4).publish_state(NAN);
+            id(fade_down_wb3_ch4).publish_state(NAN);
+            id(fade_time_wb3_ch4).publish_state(NAN);
+            {
+              auto *controller = id(wb1);
+              auto up = esphome::modbus_controller::ModbusCommandItem::create_write_multiple_command(controller, 3000, 4, values);
+              auto down = esphome::modbus_controller::ModbusCommandItem::create_write_multiple_command(controller, 3100, 4, values);
+              controller->queue_command(up);
+              controller->queue_command(down);
+              auto read_up = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+                controller, esphome::modbus_controller::EntityType::HOLDING, 3000, 4,
+                [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+                  if (data.size() < 8) return;
+                  id(fade_up_wb1_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+                  id(fade_up_wb1_ch2).publish_state((uint16_t(data[2]) << 8) | data[3]);
+                  id(fade_up_wb1_ch3).publish_state((uint16_t(data[4]) << 8) | data[5]);
+                  id(fade_up_wb1_ch4).publish_state((uint16_t(data[6]) << 8) | data[7]);
+                });
+              controller->queue_command(read_up);
+              auto read_down = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+                controller, esphome::modbus_controller::EntityType::HOLDING, 3100, 4,
+                [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+                  if (data.size() < 8) return;
+                  id(fade_down_wb1_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+                  id(fade_down_wb1_ch2).publish_state((uint16_t(data[2]) << 8) | data[3]);
+                  id(fade_down_wb1_ch3).publish_state((uint16_t(data[4]) << 8) | data[5]);
+                  id(fade_down_wb1_ch4).publish_state((uint16_t(data[6]) << 8) | data[7]);
+                });
+              controller->queue_command(read_down);
+            }
+            {
+              auto *controller = id(wb2);
+              auto up = esphome::modbus_controller::ModbusCommandItem::create_write_multiple_command(controller, 3000, 4, values);
+              auto down = esphome::modbus_controller::ModbusCommandItem::create_write_multiple_command(controller, 3100, 4, values);
+              controller->queue_command(up);
+              controller->queue_command(down);
+              auto read_up = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+                controller, esphome::modbus_controller::EntityType::HOLDING, 3000, 4,
+                [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+                  if (data.size() < 8) return;
+                  id(fade_up_wb2_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+                  id(fade_up_wb2_ch2).publish_state((uint16_t(data[2]) << 8) | data[3]);
+                  id(fade_up_wb2_ch3).publish_state((uint16_t(data[4]) << 8) | data[5]);
+                  id(fade_up_wb2_ch4).publish_state((uint16_t(data[6]) << 8) | data[7]);
+                });
+              controller->queue_command(read_up);
+              auto read_down = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+                controller, esphome::modbus_controller::EntityType::HOLDING, 3100, 4,
+                [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+                  if (data.size() < 8) return;
+                  id(fade_down_wb2_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+                  id(fade_down_wb2_ch2).publish_state((uint16_t(data[2]) << 8) | data[3]);
+                  id(fade_down_wb2_ch3).publish_state((uint16_t(data[4]) << 8) | data[5]);
+                  id(fade_down_wb2_ch4).publish_state((uint16_t(data[6]) << 8) | data[7]);
+                });
+              controller->queue_command(read_down);
+            }
+            {
+              auto *controller = id(wb3);
+              auto up = esphome::modbus_controller::ModbusCommandItem::create_write_multiple_command(controller, 3000, 4, values);
+              auto down = esphome::modbus_controller::ModbusCommandItem::create_write_multiple_command(controller, 3100, 4, values);
+              controller->queue_command(up);
+              controller->queue_command(down);
+              auto read_up = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+                controller, esphome::modbus_controller::EntityType::HOLDING, 3000, 4,
+                [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+                  if (data.size() < 8) return;
+                  id(fade_up_wb3_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+                  id(fade_up_wb3_ch2).publish_state((uint16_t(data[2]) << 8) | data[3]);
+                  id(fade_up_wb3_ch3).publish_state((uint16_t(data[4]) << 8) | data[5]);
+                  id(fade_up_wb3_ch4).publish_state((uint16_t(data[6]) << 8) | data[7]);
+                });
+              controller->queue_command(read_up);
+              auto read_down = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+                controller, esphome::modbus_controller::EntityType::HOLDING, 3100, 4,
+                [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+                  if (data.size() < 8) return;
+                  id(fade_down_wb3_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+                  id(fade_down_wb3_ch2).publish_state((uint16_t(data[2]) << 8) | data[3]);
+                  id(fade_down_wb3_ch3).publish_state((uint16_t(data[4]) << 8) | data[5]);
+                  id(fade_down_wb3_ch4).publish_state((uint16_t(data[6]) << 8) | data[7]);
+                });
+              controller->queue_command(read_down);
+            }
+
+    - action: read_fade_register
+      variables:
+        dimmer: int
+        reg_address: int
+      then:
+        - lambda: |-
+            if (dimmer < 1 || dimmer > 3 || !((reg_address >= 3000 && reg_address <= 3003) || (reg_address >= 3100 && reg_address <= 3103))) {
+              id(fade_register_result).publish_state("Invalid dimmer or reg_address");
+              return;
+            }
+            auto *controller = dimmer == 1 ? id(wb1) : (dimmer == 2 ? id(wb2) : id(wb3));
+            id(fade_register_result).publish_state("Reading...");
+            auto cmd = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+              controller, esphome::modbus_controller::EntityType::HOLDING, reg_address, 1,
+              [dimmer](esphome::modbus_controller::EntityType, uint16_t address, std::span<const uint8_t> data) {
+                if (data.size() < 2) return;
+                auto value = (uint16_t(data[0]) << 8) | data[1];
+                char result[80];
+                snprintf(result, sizeof(result), "wb%d reg_address %u = %u ms", dimmer, address, value);
+                id(fade_register_result).publish_state(result);
+              });
+            controller->queue_command(cmd);
+    - action: write_fade_register
+      variables:
+        dimmer: int
+        reg_address: int
+        value: int
+      then:
+        - lambda: |-
+            if (dimmer < 1 || dimmer > 3 || value < 0 || value > 30000 || !((reg_address >= 3000 && reg_address <= 3003) || (reg_address >= 3100 && reg_address <= 3103))) {
+              id(fade_register_result).publish_state("Invalid dimmer, reg_address or value");
+              return;
+            }
+            auto *controller = dimmer == 1 ? id(wb1) : (dimmer == 2 ? id(wb2) : id(wb3));
+            auto cmd = esphome::modbus_controller::ModbusCommandItem::create_write_single_command(controller, reg_address, value);
+            controller->queue_command(cmd);
+            id(fade_register_result).publish_state("Write queued; read reg_address to confirm");
   encryption:
     key: !secret api_key
-  reboot_timeout: 3min
+  reboot_timeout: 90s
 
 ota:
   - platform: esphome
@@ -86,15 +260,39 @@ modbus_controller:
     modbus_id: modbus_rs_485
     update_interval: ${update_interval}
 
+  # Read fade configuration explicitly at boot and after writes.
+  - id: wb1_fade_poll
+    address: 128
+    modbus_id: modbus_rs_485
+    update_interval: never
+  - id: wb2_fade_poll
+    address: 129
+    modbus_id: modbus_rs_485
+    update_interval: never
+  - id: wb3_fade_poll
+    address: 115
+    modbus_id: modbus_rs_485
+    update_interval: never
+
 # Recover when HA has no state subscription, even if an API client is connected.
 interval:
-  - interval: 30s
+  - interval: 5s
     then:
       - lambda: |-
-          static uint8_t missing_subscription_checks = 0;
+          static uint32_t missing_subscription_since = 0;
+          const uint32_t now = millis();
           if (id(api_id).is_connected_with_state_subscription()) {
-            missing_subscription_checks = 0;
-          } else if (++missing_subscription_checks >= 6) {
+            missing_subscription_since = 0;
+          } else if (missing_subscription_since == 0) {
+            missing_subscription_since = now;
+          } else if (now - missing_subscription_since >= 90000) {
             ESP_LOGE("api_watchdog", "State subscription absent; rebooting");
             App.reboot();
           }
+
+text_sensor:
+  - platform: template
+    name: "WB-LED fade register result"
+    id: fade_register_result
+    entity_category: diagnostic
+    update_interval: never

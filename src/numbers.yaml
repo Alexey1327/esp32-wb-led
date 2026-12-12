@@ -1,0 +1,39 @@
+number:
+  - platform: template
+    name: "wb1_ch1 Fade time"
+    id: fade_time_wb1_ch1
+    entity_category: config
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 30
+    step: 0.1
+    mode: box
+    update_interval: 2s
+    lambda: |-
+      if (!id(fade_up_wb1_ch1).has_state() || !id(fade_down_wb1_ch1).has_state()) return NAN;
+      float up = id(fade_up_wb1_ch1).state;
+      float down = id(fade_down_wb1_ch1).state;
+      if (!std::isfinite(up) || !std::isfinite(down) || up != down) return NAN;
+      return up / 1000.0f;
+    set_action:
+      - lambda: |-
+          const uint16_t ms = static_cast<uint16_t>(roundf(x * 1000.0f));
+          auto *controller = id(wb1);
+          id(fade_up_wb1_ch1).publish_state(NAN);
+          id(fade_down_wb1_ch1).publish_state(NAN);
+          auto up = esphome::modbus_controller::ModbusCommandItem::create_write_single_command(controller, {{ 3000 + reg }}, ms);
+          auto down = esphome::modbus_controller::ModbusCommandItem::create_write_single_command(controller, {{ 3100 + reg }}, ms);
+          controller->queue_command(up);
+          controller->queue_command(down);
+          auto read_up = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+            controller, esphome::modbus_controller::EntityType::HOLDING, {{ 3000 + reg }}, 1,
+            [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+              if (data.size() >= 2) id(fade_up_wb1_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+            });
+          auto read_down = esphome::modbus_controller::ModbusCommandItem::create_read_command(
+            controller, esphome::modbus_controller::EntityType::HOLDING, {{ 3100 + reg }}, 1,
+            [](esphome::modbus_controller::EntityType, uint16_t, std::span<const uint8_t> data) {
+              if (data.size() >= 2) id(fade_down_wb1_ch1).publish_state((uint16_t(data[0]) << 8) | data[1]);
+            });
+          controller->queue_command(read_up);
+          controller->queue_command(read_down);
