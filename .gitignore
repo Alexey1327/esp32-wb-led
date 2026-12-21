@@ -8,3 +8,4 @@ secrets.yaml
 windows-build.log
 firmware-artifacts/
 *.egg-info/
+windows-build-2s.log
