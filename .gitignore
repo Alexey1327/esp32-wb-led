@@ -9,3 +9,4 @@ windows-build.log
 firmware-artifacts/
 *.egg-info/
 windows-build-2s.log
+windows-build-1s.log

@@ -3,7 +3,7 @@ substitutions:
   friendly_name: "wb-led"
 
   baud_rate: 57600
-  update_interval: "2000ms"
+  update_interval: "1000ms"
 
   pulse_time: "300ms"
   debounce_on: "10ms"
