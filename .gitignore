@@ -3,3 +3,8 @@
 build
 firmware.yaml
 secrets.yaml
+.venv-windows/
+.idf/
+windows-build.log
+firmware-artifacts/
+*.egg-info/

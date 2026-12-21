@@ -15,7 +15,7 @@ Python-генератор собирает конфигурацию ESPHome из
 | `wb3` | 115 | `wb3_ch1` … `wb3_ch4` |
 
 - ESP32: `esp32dev`, framework `esp-idf`, минимальная ревизия чипа в конфиге — `3.1`.
-- RS-485: **115200 бод, 8N2**, общая шина для трёх диммеров.
+- RS-485: **57600 бод, 8N2**, общая шина для трёх диммеров.
 - 12 сущностей света с управлением включением и яркостью.
 - Шесть кнопок ESP32 с четырьмя типами нажатий: одиночное, долгое, двойное и короткое + долгое.
 - Для входов самих WB-LED читаются счётчики **двойного и долгого** нажатия. Короткое + долгое для WB-LED закомментировано в шаблонах.
@@ -87,35 +87,38 @@ Home Assistant <-- Wi-Fi / ESPHome Native API --> ESP32
 Команды выполняются из корня репозитория. Для Windows PowerShell:
 
 ```powershell
-python -m venv venv
-.\venv\Scripts\python.exe -m pip install jinja2 esphome
+py -3.12 -m venv .venv-windows
+.\.venv-windows\Scripts\python.exe -m pip install -e .
 ```
 
 Создайте `secrets.yaml` по образцу `secrets.yaml.example`, если его ещё нет. Заполните `wifi_ssid`, `wifi_password`, `api_key` (ключ шифрования Native API), `ota_password` и `wb_led_ap_password` для резервной точки доступа.
 
 1. В `generate_esp32_yaml.py` задайте `wb_dimmers_prefixes` и `BTN_GPIO_LIST`. Сейчас это `['wb1', 'wb2', 'wb3']` и `[13, 14, 27, 26, 33, 32]`.
 2. В `src/main.yaml` настройте имя устройства, UART и секцию `modbus_controller`: каждому префиксу нужен контроллер с совпадающим `id` и уникальным адресом. Добавление префикса в Python само по себе контроллер не добавляет.
-3. На WB-LED задайте соответствующие адреса и параметры порта 115200, 8N2. В репозитории есть `wb-led.rilmp` для RilhevaModbusPoll. Прошивка не меняет адреса и параметры порта диммеров автоматически.
+3. На WB-LED задайте соответствующие адреса и параметры порта 57600, 8N2. В репозитории есть `wb-led.rilmp` для RilhevaModbusPoll. Прошивка не меняет адреса и параметры порта диммеров автоматически.
 4. Сгенерируйте конфигурацию, проверьте и соберите прошивку:
 
 ```powershell
-.\venv\Scripts\python.exe generate_esp32_yaml.py
-.\venv\Scripts\esphome.exe config firmware.yaml
-.\venv\Scripts\esphome.exe compile firmware.yaml
+.\.venv-windows\Scripts\python.exe generate_esp32_yaml.py
+.\.venv-windows\Scripts\python.exe -m esphome config firmware.yaml
+$env:ESPHOME_ESP_IDF_PREFIX = "$PWD\.idf"
+.\.venv-windows\Scripts\python.exe -m esphome compile firmware.yaml
 ```
 
 Для загрузки прошивки и просмотра логов:
 
 ```powershell
-.\venv\Scripts\esphome.exe run firmware.yaml
-.\venv\Scripts\esphome.exe logs firmware.yaml
+.\.venv-windows\Scripts\python.exe -m esphome upload firmware.yaml --device 192.168.1.154 --file .esphome/build/wb-led-esp32/build/firmware.ota.bin
+.\.venv-windows\Scripts\python.exe -m esphome logs firmware.yaml --device 192.168.1.154
 ```
 
 Первую прошивку загрузите по USB; далее доступно OTA. Добавьте устройство в интеграцию ESPHome в Home Assistant с ключом из `api_key`.
 
-Генератору нужен Jinja2. Версии зависимостей в репозитории не закреплены; локально при актуализации документации установлен ESPHome `2026.6.5`. Указанный в YAML `min_version: 2024.11.0` сам по себе не подтверждает совместимость всех используемых возможностей со старыми версиями.
+Зависимости и проверенные версии ESPHome и Jinja2 заданы в `pyproject.toml`; версия проекта читается из `VERSION`. При обновлении зависимостей нужно повторно проверять совместимость. Указанный в YAML `min_version: 2024.11.0` сам по себе не подтверждает совместимость всех используемых возможностей со старыми версиями.
 
-Параметры `flash_chip` и `sram1_as_iram` перенесены из действующей конфигурации устройства. Локальный ESPHome 2026.6.5 не принимает `flash_chip`; для проверки и сборки нужна совместимая более новая версия ESPHome.
+Параметры `flash_chip` и `sram1_as_iram` перенесены из действующей конфигурации устройства. ESPHome 2026.6.5 не принимает `flash_chip`; нужна совместимая более новая версия.
+
+Проверочная сборка ESPHome 2026.12.2 выполнена в Windows 22 декабря 2026 года; она не устанавливалась на устройство. Архив прежних каталогов сборки WB-LED из WSL сохранён в `firmware-artifacts/` (игнорируется Git, содержит локальные секреты). Общие инструменты WSL других проектов не удалялись.
 
 ## Где менять настройки
 

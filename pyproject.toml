@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "esp32-wb-led"
+dynamic = ["version"]
+description = "ESPHome configuration generator for WB-LED dimmers"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "esphome==2026.12.2",
+    "Jinja2==3.1.6",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.setuptools.dynamic]
+version = {file = ["VERSION"]}
